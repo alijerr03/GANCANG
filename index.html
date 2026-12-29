@@ -3,14 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SIPENKEU — Pengelolaan Perencanaan & Keuangan</title>
+  <title>GANCANG — Gabungan Perencanaan & Keuangan</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
     input, select, textarea { font-size: 16px !important; }
     @media (min-width: 768px) {
       input, select, textarea { font-size: 0.875rem !important; }
+    }
+    @media print {
+      aside, nav, header, .no-print { display: none !important; }
+      main { padding: 0 !important; }
+      body { background: #fff !important; }
     }
   </style>
 </head>
@@ -19,519 +25,575 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
-  <!-- Modal Konfirmasi Hapus -->
+  <!-- Modal Konfirmasi -->
   <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
-      <h3 class="text-lg font-bold text-slate-900">Konfirmasi Hapus</h3>
-      <p id="confirm-message" class="text-sm text-slate-600 mt-2">Apakah Anda yakin ingin menghapus data ini?</p>
+      <h3 class="text-lg font-bold text-slate-900">Konfirmasi Tindakan</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mt-2">Apakah Anda yakin ingin melanjutkan?</p>
       <div class="mt-6 flex justify-end gap-3">
-        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Batal</button>
-        <button type="button" id="confirm-yes-btn" class="px-4 py-2.5 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition flex items-center gap-2">Hapus</button>
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">Batal</button>
+        <button type="button" id="confirm-yes-btn" class="px-4 py-2.5 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl flex items-center gap-2">Ya, Lanjutkan</button>
       </div>
     </div>
   </div>
 
-  <div class="min-h-screen flex flex-col md:flex-row">
-    <!-- Desktop Sidebar -->
-    <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-slate-900 text-white">
-      <div class="p-6 border-b border-slate-800">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center font-bold text-slate-950">SP</div>
-          <div>
-            <h1 class="font-bold text-base tracking-tight">SIPENKEU</h1>
-            <p class="text-xs text-slate-400">Perencanaan & Keuangan</p>
+  <!-- Modal Verifikasi & Register SPP-SPM-SP2D -->
+  <div id="verify-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-100 my-8">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-900">Verifikasi Berkas & Register SP2D</h3>
+        <button onclick="closeVerifyModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <form id="form-verifikasi" class="space-y-4 mt-4">
+        <input type="hidden" name="id" id="ver-id" />
+        <div class="bg-slate-50 p-3.5 rounded-xl text-xs space-y-1">
+          <p class="font-bold text-slate-900" id="ver-title">-</p>
+          <p class="text-slate-600" id="ver-subtitle">-</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-2">Checklist Kelengkapan Dokumen SPJ</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer hover:bg-slate-50">
+              <input type="checkbox" class="ver-chk rounded text-emerald-600" value="Kwitansi & Bukti Sah" /> Kwitansi & Bukti Sah
+            </label>
+            <label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer hover:bg-slate-50">
+              <input type="checkbox" class="ver-chk rounded text-emerald-600" value="Nota / Faktur / Pesanan" /> Nota / Faktur / Pesanan
+            </label>
+            <label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer hover:bg-slate-50">
+              <input type="checkbox" class="ver-chk rounded text-emerald-600" value="BAST / Laporan Kegiatan" /> BAST / Laporan Kegiatan
+            </label>
+            <label class="flex items-center gap-2 p-2.5 border rounded-xl cursor-pointer hover:bg-slate-50">
+              <input type="checkbox" class="ver-chk rounded text-emerald-600" value="Kesesuaian Kode Rekening" /> Kesesuaian Kode Rekening
+            </label>
           </div>
         </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Keputusan Verifikasi</label>
+            <select name="status_verifikasi" id="ver-status" class="w-full h-11 px-3 rounded-xl border border-slate-300 bg-white">
+              <option value="DISETUJUI">SETUJUI (Lolos Verifikasi)</option>
+              <option value="REVISI">REVISI (Kembalikan ke PPTK)</option>
+              <option value="DITOLAK">TOLAK</option>
+              <option value="CAIR">CAIR (SP2D Terbit)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Verifikator</label>
+            <input type="text" name="catatan_verifikator" id="ver-catatan" placeholder="Catatan perbaikan jika revisi..." class="w-full h-11 px-3 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+
+        <div class="border-t border-slate-100 pt-3">
+          <p class="text-xs font-bold text-slate-700 mb-2">Register Dokumen Pencairan (SIPD)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input type="text" name="no_spp" id="ver-no-spp" placeholder="Nomor SPP" class="w-full h-10 px-3 rounded-xl border border-slate-300" />
+            <input type="date" name="tgl_spp" id="ver-tgl-spp" class="w-full h-10 px-3 rounded-xl border border-slate-300" />
+            <input type="text" name="no_spm" id="ver-no-spm" placeholder="Nomor SPM" class="w-full h-10 px-3 rounded-xl border border-slate-300" />
+            <input type="date" name="tgl_spm" id="ver-tgl-spm" class="w-full h-10 px-3 rounded-xl border border-slate-300" />
+            <input type="text" name="no_sp2d" id="ver-no-sp2d" placeholder="Nomor SP2D (Otomatis Cair)" class="w-full h-10 px-3 rounded-xl border border-slate-300" />
+            <input type="date" name="tgl_sp2d" id="ver-tgl-sp2d" class="w-full h-10 px-3 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeVerifyModal()" class="px-4 py-2.5 text-sm font-medium bg-slate-100 rounded-xl">Batal</button>
+          <button type="submit" class="px-5 py-2.5 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl flex items-center gap-2">Simpan Keputusan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= HALAMAN LOGIN (MODUL 1) ================= -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
+    <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-500 text-slate-950 font-extrabold text-2xl flex items-center justify-center mx-auto shadow-md">G</div>
+        <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">GANCANG</h1>
+        <p class="text-xs text-slate-500">Gabungan Perencanaan & Keuangan</p>
       </div>
-      <nav class="flex-1 p-4 space-y-1.5">
-        <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium bg-emerald-600 text-white transition">
-          <span>📊</span> Dashboard Ringkasan
+
+      <form id="form-login" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">NIP / Email Terdaftar</label>
+          <input type="text" name="nip_email" required placeholder="admin@gancang.id" class="w-full h-12 px-4 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">PIN Akses (6 Digit)</label>
+          <input type="password" name="pin" required placeholder="••••••" class="w-full h-12 px-4 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <button type="submit" class="w-full h-12 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
+          Masuk ke Sistem
         </button>
-        <button onclick="switchTab('perencanaan')" data-nav="perencanaan" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition">
-          <span>📋</span> Perencanaan & Pagu
-        </button>
-        <button onclick="switchTab('keuangan')" data-nav="keuangan" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition">
-          <span>💳</span> Realisasi Keuangan
-        </button>
-      </nav>
-      <div class="p-4 border-t border-slate-800 text-xs text-slate-400">
-        Storage: Google Drive & Sheets
+      </form>
+
+      <div class="text-center pt-2 border-t border-slate-100">
+        <p class="text-[11px] text-slate-400">Created by Muhamad Ali, S.Tr.IP</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SHELL UTAMA APLIKASI ================= -->
+  <div id="app-shell" class="hidden min-h-screen flex-col md:flex-row">
+    <!-- Desktop Sidebar -->
+    <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-slate-900 text-white z-30">
+      <div class="p-5 border-b border-slate-800 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center font-extrabold text-lg text-slate-950">G</div>
+        <div>
+          <h1 class="font-extrabold text-base tracking-wide">GANCANG</h1>
+          <p class="text-[11px] text-slate-400">Perencanaan & Keuangan</p>
+        </div>
+      </div>
+      <div class="px-4 py-3 bg-slate-800/60 border-b border-slate-800 text-xs">
+        <p id="sidebar-user-name" class="font-bold text-white truncate">-</p>
+        <p id="sidebar-user-role" class="text-[11px] text-emerald-400 font-medium">-</p>
+      </div>
+      <nav id="desktop-nav" class="flex-1 p-3 space-y-1 overflow-y-auto text-sm"></nav>
+      <div class="p-4 border-t border-slate-800 space-y-2">
+        <button onclick="logout()" class="w-full py-2 px-3 rounded-xl bg-rose-600/20 text-rose-300 hover:bg-rose-600 hover:text-white text-xs font-semibold transition">Keluar (Logout)</button>
+        <p class="text-[11px] text-slate-500 text-center">Created by Muhamad Ali, S.Tr.IP</p>
       </div>
     </aside>
 
-    <!-- Main Content -->
-    <main class="flex-1 md:pl-64 pb-24 md:pb-10">
-      <header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-4 md:px-8 py-4 flex items-center justify-between">
+    <!-- Main Content Area -->
+    <main class="flex-1 md:pl-64 pb-24 md:pb-10 flex flex-col min-h-screen">
+      <header class="bg-white border-b border-slate-200 sticky top-0 z-20 px-4 md:px-8 py-3.5 flex items-center justify-between">
         <div>
-          <h2 id="page-title" class="text-lg md:text-xl font-bold text-slate-900">Dashboard Ringkasan</h2>
-          <p class="text-xs text-slate-500">Sinkronisasi real-time dengan Google Sheets & Drive</p>
+          <h2 id="page-title" class="text-base md:text-xl font-bold text-slate-900">Dasbor Eksekutif</h2>
+          <p id="page-subtitle" class="text-xs text-slate-500">GANCANG — Gabungan Perencanaan & Keuangan</p>
         </div>
-        <button onclick="loadAllData(true)" class="px-3.5 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition flex items-center gap-1.5">
-          <span>🔄</span> Muat Ulang
-        </button>
+        <div class="flex items-center gap-2 no-print">
+          <button onclick="loadAllData(true)" class="px-3 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition">🔄 Sinkron</button>
+          <button onclick="logout()" class="md:hidden px-3 py-2 text-xs font-semibold bg-rose-50 text-rose-600 rounded-xl">Keluar</button>
+        </div>
       </header>
 
-      <div class="p-4 md:p-8 max-w-6xl mx-auto space-y-6">
+      <div class="p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6 flex-1">
 
-        <!-- TAB 1: DASHBOARD -->
+        <!-- MODUL 8: DASBOR EKSEKUTIF & PELAPORAN -->
         <section id="tab-dashboard" class="tab-section space-y-6">
-          <div id="kpi-container" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-xs">
-            <h3 class="font-bold text-slate-900 mb-4">Realisasi per Sub Kegiatan</h3>
-            <div id="dashboard-progress-list" class="space-y-4"></div>
+          <div id="kpi-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <h3 class="font-bold text-slate-900 mb-3 text-sm">Grafik Pagu vs Realisasi per Seksi</h3>
+              <div class="h-64"><canvas id="chart-seksi"></canvas></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-slate-900 text-sm">Cetak Laporan & Rekap Bulanan</h3>
+                <span class="text-xs text-slate-400">PDF / Excel (CSV)</span>
+              </div>
+              <div class="space-y-3">
+                <button onclick="exportCSV('LRA')" class="w-full p-3.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 flex items-center justify-between text-left transition">
+                  <div>
+                    <p class="text-sm font-bold text-slate-900">Rekap LRA Internal (Excel/CSV)</p>
+                    <p class="text-xs text-slate-500">Perbandingan Pagu DPA, Realisasi Cair, & Sisa Anggaran</p>
+                  </div>
+                  <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">Unduh</span>
+                </button>
+                <button onclick="exportCSV('PAJAK')" class="w-full p-3.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 flex items-center justify-between text-left transition">
+                  <div>
+                    <p class="text-sm font-bold text-slate-900">Daftar Transaksi & Setoran Pajak (Excel/CSV)</p>
+                    <p class="text-xs text-slate-500">Rekap PPN/PPh, Kode Billing, NTPN, & Status Setor</p>
+                  </div>
+                  <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">Unduh</span>
+                </button>
+                <button onclick="exportCSV('SPJ')" class="w-full p-3.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 flex items-center justify-between text-left transition">
+                  <div>
+                    <p class="text-sm font-bold text-slate-900">Rekap Register SPJ & SPP-SPM-SP2D</p>
+                    <p class="text-xs text-slate-500">Seluruh pengajuan pencairan dan nomor register SIPD</p>
+                  </div>
+                  <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">Unduh</span>
+                </button>
+                <button onclick="window.print()" class="w-full p-3 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition">
+                  🖨️ Cetak Halaman Dasbor ke PDF
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <h3 class="font-bold text-slate-900 mb-4 text-sm">Perbandingan Target vs Realisasi Fisik & Keuangan per Subkegiatan</h3>
+            <div id="dashboard-subkegiatan-list" class="space-y-3"></div>
           </div>
         </section>
 
-        <!-- TAB 2: PERENCANAAN & PAGU -->
-        <section id="tab-perencanaan" class="tab-section hidden space-y-6">
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-xs">
-            <h3 class="font-bold text-slate-900 mb-4">Tambah Rencana Kegiatan & Pagu</h3>
-            <form id="form-perencanaan" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- MODUL 2: MASTER PERENCANAAN & PAGU (DPA / DPPA) -->
+        <section id="tab-dpa" class="tab-section hidden space-y-6">
+          <div id="dpa-form-card" class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-xs">
+            <h3 class="font-bold text-slate-900 mb-4">Input / Pergeseran Master Pagu (DPA / DPPA)</h3>
+            <form id="form-dpa" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <input type="hidden" name="id" id="dpa-id" />
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Rekening / Sub Kegiatan</label>
-                <input type="text" name="kode_rekening" required placeholder="Contoh: 5.1.02.01.01" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tahun Anggaran</label>
+                <input type="number" name="tahun" value="2026" required class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kegiatan</label>
-                <input type="text" name="nama_kegiatan" required placeholder="Nama program atau sub kegiatan" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Seksi Pengampu</label>
+                <input type="text" name="seksi_pengampu" required placeholder="Contoh: Subbag Sumber Daya Alam" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Sumber Dana</label>
-                <select name="sumber_dana" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                <select name="sumber_dana" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white">
                   <option value="APBD">APBD</option>
                   <option value="DAK">DAK</option>
-                  <option value="BLUD">BLUD</option>
+                  <option value="DBH">DBH</option>
                   <option value="Lainnya">Lainnya</option>
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Pagu Anggaran (Rp)</label>
-                <input type="number" name="pagu_anggaran" required min="1" placeholder="50000000" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
-              </div>
-              <div class="md:col-span-2 flex justify-end">
-                <button type="submit" class="w-full md:w-auto h-11 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition flex items-center justify-center gap-2">
-                  Simpan Perencanaan
-                </button>
-              </div>
-            </form>
-          </div>
-          <div id="list-perencanaan"></div>
-        </section>
-
-        <!-- TAB 3: REALISASI KEUANGAN -->
-        <section id="tab-keuangan" class="tab-section hidden space-y-6">
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-xs">
-            <h3 class="font-bold text-slate-900 mb-4">Catat Realisasi Belanja</h3>
-            <form id="form-keuangan" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Transaksi</label>
-                <input type="date" name="tanggal" required class="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kode & Nama Program</label>
+                <input type="text" name="nama_program" required placeholder="01.02 - Program Perekonomian" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Kegiatan (Pagu)</label>
-                <select id="select-kegiatan" name="id_perencanaan" required class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
-                  <option value="">-- Pilih Kegiatan --</option>
-                </select>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kode & Nama Kegiatan</label>
+                <input type="text" name="nama_kegiatan" required placeholder="01.02.2.01 - Pembinaan BUMD & SDA" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Subkegiatan</label>
+                <input type="text" name="kode_subkegiatan" required placeholder="4.01.03.2.01.01" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Subkegiatan</label>
+                <input type="text" name="nama_subkegiatan" required placeholder="Pengawasan Distribusi BBM dan LPG" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Rekening Belanja</label>
+                <input type="text" name="kode_rekening" required placeholder="5.1.02.01.01.0024" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Uraian Belanja</label>
-                <input type="text" name="uraian" required placeholder="Contoh: Belanja ATK & Cetak Dokumen" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
+                <input type="text" name="uraian_belanja" required placeholder="Belanja Alat Tulis Kantor" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Belanja (Rp)</label>
-                <input type="number" name="nominal" required min="1" placeholder="1500000" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none" />
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Pagu Murni (Rp)</label>
+                <input type="number" name="pagu_murni" required min="0" placeholder="25000000" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Transaksi</label>
-                <select name="jenis_transaksi" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
-                  <option value="UP / GU">UP / GU</option>
-                  <option value="LS (Langsung)">LS (Langsung)</option>
-                  <option value="TU">TU</option>
-                </select>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Pagu Perubahan / DPPA (Rp)</label>
+                <input type="number" name="pagu_perubahan" min="0" placeholder="Isi jika ada pergeseran" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Status SPJ</label>
-                <select name="status_spj" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
-                  <option value="Lengkap">Lengkap</option>
-                  <option value="Proses Verifikasi">Proses Verifikasi</option>
-                  <option value="Draft">Draft</option>
-                </select>
+              <div class="md:col-span-3">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Unggah PDF DPA/DPPA Resmi (Opsional)</label>
+                <input type="file" id="file-dpa" accept=".pdf" class="w-full text-xs text-slate-600 border border-slate-300 rounded-xl p-1.5" />
               </div>
-              <div class="md:col-span-2">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Unggah Bukti SPJ / Nota (Opsional — PDF/JPG/PNG, maks 5MB)</label>
-                <input type="file" id="input-bukti-file" accept=".pdf,image/*" class="w-full text-sm text-slate-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 border border-slate-300 rounded-xl p-1.5" />
-              </div>
-              <div class="md:col-span-2 flex justify-end">
-                <button type="submit" class="w-full md:w-auto h-11 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition flex items-center justify-center gap-2">
-                  Catat Transaksi
-                </button>
+              <div class="md:col-span-3 flex justify-end gap-2">
+                <button type="button" onclick="resetFormDPA()" class="h-11 px-4 bg-slate-100 rounded-xl text-sm font-medium">Reset</button>
+                <button type="submit" class="h-11 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl flex items-center gap-2">Simpan Master Pagu</button>
               </div>
             </form>
           </div>
-          <div id="list-keuangan"></div>
+          <div id="list-dpa"></div>
+        </section>
+
+        <!-- MODUL 3: RENCANA PENARIKAN DANA (RAK) & TARGET FISIK -->
+        <section id="tab-rak" class="tab-section hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-xs">
+            <h3 class="font-bold text-slate-900 mb-4">Target RAK Bulanan & Progres Fisik</h3>
+            <form id="form-rak" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Rekening / Subkegiatan</label>
+                <select id="rak-select-dpa" name="id_dpa" required class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Bulan</label>
+                <select name="bulan" required class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white">
+                  <option value="01">Januari</option><option value="02">Februari</option><option value="03">Maret</option>
+                  <option value="04">April</option><option value="05">Mei</option><option value="06">Juni</option>
+                  <option value="07">Juli</option><option value="08">Agustus</option><option value="09">September</option>
+                  <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Target Serapan Keuangan (Rp)</label>
+                <input type="number" name="target_keuangan" required min="0" placeholder="5000000" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Target Fisik (%)</label>
+                <input type="number" name="target_fisik" required min="0" max="100" step="0.1" placeholder="25" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Realisasi Fisik (%)</label>
+                <input type="number" name="realisasi_fisik" min="0" max="100" step="0.1" placeholder="20" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Usulan Pergeseran Jadwal (Jika kegiatan bergeser)</label>
+                <input type="text" name="catatan_geser" placeholder="Contoh: Kegiatan bergeser ke triwulan berikutnya karena menunggu juknis" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div class="md:col-span-3 flex justify-end">
+                <button type="submit" class="w-full md:w-auto h-11 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl flex items-center justify-center gap-2">Simpan RAK & Target Fisik</button>
+              </div>
+            </form>
+          </div>
+          <div id="list-rak"></div>
+        </section>
+
+        <!-- MODUL 4 & 5: PENGAJUAN PENCAIRAN, VERIFIKASI & REGISTER SPP-SPM-SP2D -->
+        <section id="tab-spj" class="tab-section hidden space-y-6">
+          <div id="spj-form-card" class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <h3 class="font-bold text-slate-900">Formulir Pengajuan Pencairan & SPJ</h3>
+              <span id="live-sisa-pagu" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700">Sisa Pagu: Pilih Rekening</span>
+            </div>
+            <form id="form-spj" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <input type="hidden" name="id" id="spj-id" />
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Rekening Belanja (DPA)</label>
+                <select id="spj-select-dpa" name="id_dpa" onchange="updateLiveSisaPagu()" required class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Pencairan</label>
+                <select name="jenis_pencairan" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white">
+                  <option value="UP/GU">UP / GU</option>
+                  <option value="LS">LS (Langsung)</option>
+                  <option value="TU">TU (Tambah Uang)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Pengajuan</label>
+                <input type="date" name="tanggal" required class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor Bukti / TBP</label>
+                <input type="text" name="no_bukti" required placeholder="Contoh: TBP-014/EKOBANG/2026" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nilai Bruto Pengajuan (Rp)</label>
+                <input type="number" name="nilai_bruto" id="spj-nilai-bruto" required min="1" placeholder="2500000" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Uraian Belanja</label>
+                <input type="text" name="uraian" required placeholder="Uraian lengkap belanja sesuai kwitansi" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div class="md:col-span-3">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Unggah Berkas PDF Bukti Dukung (Otomatis diindeks ke Drive: Tahun/Subkegiatan/NoBukti)</label>
+                <input type="file" id="file-spj" accept=".pdf,image/*" class="w-full text-xs text-slate-600 border border-slate-300 rounded-xl p-1.5" />
+              </div>
+              <div class="md:col-span-3 flex justify-end gap-2">
+                <button type="button" onclick="resetFormSPJ()" class="h-11 px-4 bg-slate-100 rounded-xl text-sm font-medium">Reset</button>
+                <button type="submit" class="h-11 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl flex items-center gap-2">Kirim Pengajuan</button>
+              </div>
+            </form>
+          </div>
+          <div id="list-spj"></div>
+        </section>
+
+        <!-- MODUL 6: POTONGAN & PENYETORAN PAJAK -->
+        <section id="tab-pajak" class="tab-section hidden space-y-6">
+          <div id="pajak-form-card" class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-xs">
+            <h3 class="font-bold text-slate-900 mb-4">Pencatatan Potongan & Penyetoran Pajak</h3>
+            <form id="form-pajak" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <input type="hidden" name="id" id="pajak-id" />
+              <div class="md:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Transaksi SPJ</label>
+                <select id="pajak-select-spj" name="id_pengajuan" onchange="autoFillPajakBruto()" required class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Pajak</label>
+                <select name="jenis_pajak" id="pajak-jenis" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white">
+                  <option value="PPN">PPN (11%)</option>
+                  <option value="PPh 21">PPh Pasal 21</option>
+                  <option value="PPh 22">PPh Pasal 22 (1.5%)</option>
+                  <option value="PPh 23">PPh Pasal 23 (2%)</option>
+                  <option value="PPh Final">PPh Final Pasal 4(2)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nilai Bruto Belanja (Rp)</label>
+                <input type="number" name="nilai_bruto" id="pajak-bruto" oninput="hitungNettoPajak()" required class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-slate-50" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nilai Potongan Pajak (Rp)</label>
+                <input type="number" name="nilai_pajak" id="pajak-potongan" oninput="hitungNettoPajak()" required min="1" placeholder="250000" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nilai Bersih / Netto (Otomatis)</label>
+                <input type="text" id="pajak-netto-view" readonly class="w-full h-11 px-3.5 rounded-xl border border-slate-200 bg-emerald-50 font-bold text-emerald-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Billing</label>
+                <input type="text" name="kode_billing" id="pajak-billing" placeholder="15 digit kode billing" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Setor</label>
+                <input type="date" name="tanggal_setor" id="pajak-tgl-setor" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">NTPN (Otomatis Status Sudah Setor)</label>
+                <input type="text" name="ntpn" id="pajak-ntpn" placeholder="Nomor NTPN Bank/Pos" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div class="md:col-span-3 flex justify-end gap-2">
+                <button type="button" onclick="resetFormPajak()" class="h-11 px-4 bg-slate-100 rounded-xl text-sm font-medium">Reset</button>
+                <button type="submit" class="h-11 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl flex items-center gap-2">Simpan Data Pajak</button>
+              </div>
+            </form>
+          </div>
+          <div id="list-pajak"></div>
+        </section>
+
+        <!-- MODUL 7: ARSIP DIGITAL TERINDEKS (GOOGLE DRIVE) -->
+        <section id="tab-arsip" class="tab-section hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-slate-900">Arsip Digital Terindeks (Google Drive)</h3>
+                <p class="text-xs text-slate-500">Pola Folder Otomatis: Tahun / Kode Subkegiatan / Nomor Bukti</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input type="text" id="search-arsip-q" oninput="renderArsipList()" placeholder="Cari nomor bukti atau uraian..." class="h-11 px-3.5 rounded-xl border border-slate-300" />
+              <select id="search-arsip-sub" onchange="renderArsipList()" class="h-11 px-3.5 rounded-xl border border-slate-300 bg-white">
+                <option value="">Semua Subkegiatan</option>
+              </select>
+              <select id="search-arsip-bulan" onchange="renderArsipList()" class="h-11 px-3.5 rounded-xl border border-slate-300 bg-white">
+                <option value="">Semua Bulan</option>
+                <option value="01">Januari</option><option value="02">Februari</option><option value="03">Maret</option>
+                <option value="04">April</option><option value="05">Mei</option><option value="06">Juni</option>
+                <option value="07">Juli</option><option value="08">Agustus</option><option value="09">September</option>
+                <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+              </select>
+            </div>
+          </div>
+          <div id="list-arsip"></div>
+        </section>
+
+        <!-- MODUL 1: MANAJEMEN PENGGUNA & AUDIT LOG (ADMIN) -->
+        <section id="tab-users" class="tab-section hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-xs">
+            <h3 class="font-bold text-slate-900 mb-4">Manajemen Pengguna & Hak Akses Seksi</h3>
+            <form id="form-user" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <input type="hidden" name="id" id="usr-id" />
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">NIP / Email Login</label>
+                <input type="text" name="nip_email" id="usr-nip" required placeholder="nip@tabalongkab.go.id" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">PIN (6 Digit)</label>
+                <input type="text" name="pin" id="usr-pin" required placeholder="123456" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap & Gelar</label>
+                <input type="text" name="nama" id="usr-nama" required placeholder="Nama Pejabat / Staf" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Jabatan</label>
+                <input type="text" name="jabatan" id="usr-jabatan" required placeholder="PPTK / Verifikator / BPP" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Peran (Role)</label>
+                <select name="role" id="usr-role" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white">
+                  <option value="PPTK">PPTK (Seksi)</option>
+                  <option value="VERIFIKATOR">Verifikator / Bendahara</option>
+                  <option value="PIMPINAN">Pimpinan (Kabag / KPA)</option>
+                  <option value="ADMIN">Admin Sistem</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Seksi Pengampu</label>
+                <input type="text" name="seksi" id="usr-seksi" required placeholder="Subbag Sumber Daya Alam" class="w-full h-11 px-3.5 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Status Akun</label>
+                <select name="status_aktif" id="usr-status" class="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white">
+                  <option value="AKTIF">AKTIF</option>
+                  <option value="NONAKTIF">NONAKTIF</option>
+                </select>
+              </div>
+              <div class="md:col-span-2 flex items-end justify-end gap-2">
+                <button type="button" onclick="resetFormUser()" class="h-11 px-4 bg-slate-100 rounded-xl text-sm font-medium">Reset</button>
+                <button type="submit" class="h-11 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl flex items-center gap-2">Simpan Pengguna</button>
+              </div>
+            </form>
+          </div>
+          <div id="list-users"></div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+            <h3 class="font-bold text-slate-900 mb-3 text-sm">Riwayat Aktivitas Sistem (Audit Log Terbaru)</h3>
+            <div id="list-audit" class="space-y-2 max-h-80 overflow-y-auto text-xs"></div>
+          </div>
         </section>
 
       </div>
     </main>
 
     <!-- Mobile Bottom Navigation Bar -->
-    <nav class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 flex justify-around items-center h-16 md:hidden shadow-lg">
-      <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn flex flex-col items-center justify-center w-full h-full text-xs font-semibold text-emerald-600">
-        <span class="text-lg">📊</span>
-        <span>Ringkasan</span>
-      </button>
-      <button onclick="switchTab('perencanaan')" data-nav="perencanaan" class="nav-btn flex flex-col items-center justify-center w-full h-full text-xs font-medium text-slate-500">
-        <span class="text-lg">📋</span>
-        <span>Perencanaan</span>
-      </button>
-      <button onclick="switchTab('keuangan')" data-nav="keuangan" class="nav-btn flex flex-col items-center justify-center w-full h-full text-xs font-medium text-slate-500">
-        <span class="text-lg">💳</span>
-        <span>Keuangan</span>
-      </button>
-    </nav>
+    <nav id="mobile-nav" class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 flex justify-around items-center h-16 md:hidden shadow-lg no-print"></nav>
   </div>
 
   <script>
-    // GANTI DENGAN URL WEB APP (/exec) DARI GOOGLE APPS SCRIPT ANDA
+    // GANTI DENGAN URL WEB APP (/exec) DARI APPS SCRIPT ANDA
     const API_URL = "https://script.google.com/macros/s/AKfycbxmTWQWW-Zbl5asN3CeNgTtKwjn6WxHJ7Rb3dmByi99swTREB77FGAAFPG_0XU0iOJU/exec";
 
-    let state = {
-      perencanaan: [],
-      keuangan: [],
-      loading: true
-    };
+    let currentUser = null;
+    let db = { users: [], dpa: [], rak: [], spj: [], pajak: [], audit: [] };
+    let chartInstance = null;
 
-    const formatRupiah = (angka) => {
-      return new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        minimumFractionDigits: 0
-      }).format(Number(angka) || 0);
-    };
+    const MENUS = [
+      { id: 'dashboard', icon: '📊', label: 'Dasbor & Laporan', short: 'Dasbor', roles: ['ADMIN', 'PPTK', 'VERIFIKATOR', 'PIMPINAN'] },
+      { id: 'dpa', icon: '📋', label: 'Master DPA / DPPA', short: 'Pagu', roles: ['ADMIN', 'PPTK', 'VERIFIKATOR', 'PIMPINAN'] },
+      { id: 'rak', icon: '📅', label: 'RAK & Target Fisik', short: 'RAK', roles: ['ADMIN', 'PPTK', 'PIMPINAN'] },
+      { id: 'spj', icon: '💳', label: 'Pengajuan & Verifikasi', short: 'SPJ', roles: ['ADMIN', 'PPTK', 'VERIFIKATOR'] },
+      { id: 'pajak', icon: '🧾', label: 'Potongan & Setor Pajak', short: 'Pajak', roles: ['ADMIN', 'VERIFIKATOR', 'PIMPINAN'] },
+      { id: 'arsip', icon: '🗂️', label: 'Arsip Digital Drive', short: 'Arsip', roles: ['ADMIN', 'PPTK', 'VERIFIKATOR', 'PIMPINAN'] },
+      { id: 'users', icon: '🔐', label: 'Pengguna & Audit Log', short: 'Admin', roles: ['ADMIN'] }
+    ];
 
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const colors = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-rose-600 text-white',
-        warning: 'bg-amber-500 text-slate-950'
-      };
-      const toast = document.createElement('div');
-      toast.className = `${colors[type] || colors.success} px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-all duration-300 pointer-events-auto`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => toast.remove(), 300);
-      }, 3500);
+    const fmtRp = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(Number(n) || 0);
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const bg = type === 'error' ? 'bg-rose-600 text-white' : type === 'warning' ? 'bg-amber-500 text-slate-950' : 'bg-emerald-600 text-white';
+      const el = document.createElement('div');
+      el.className = `${bg} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold transition-all pointer-events-auto`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.classList.add('opacity-0'); setTimeout(() => el.remove(), 300); }, 3500);
     }
 
-    let pendingDeleteCallback = null;
-    function openConfirmModal(message, onConfirm) {
-      document.getElementById('confirm-message').textContent = message;
-      pendingDeleteCallback = onConfirm;
-      const modal = document.getElementById('confirm-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeConfirmModal() {
-      const modal = document.getElementById('confirm-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      pendingDeleteCallback = null;
-    }
-
-    document.getElementById('confirm-yes-btn').addEventListener('click', async () => {
-      if (!pendingDeleteCallback) return;
-      const btn = document.getElementById('confirm-yes-btn');
-      setButtonLoading(btn, true, 'Menghapus...');
-      try {
-        await pendingDeleteCallback();
-      } finally {
-        setButtonLoading(btn, false, 'Hapus');
-        closeConfirmModal();
+    function setBtnLoading(btn, loading, text = 'Menyimpan...') {
+      if (!btn) return;
+      if (loading) {
+        btn.dataset.orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.classList.add('opacity-70', 'cursor-not-allowed');
+        btn.innerHTML = `<svg class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg><span>${text}</span>`;
+      } else {
+        btn.disabled = false;
+        btn.classList.remove('opacity-70', 'cursor-not-allowed');
+        btn.innerHTML = btn.dataset.orig || text;
       }
+    }
+
+    let confirmCb = null;
+    function openConfirmModal(msg, cb) {
+      document.getElementById('confirm-message').textContent = msg;
+      confirmCb = cb;
+      document.getElementById('confirm-modal').classList.replace('hidden', 'flex');
+    }
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.replace('flex', 'hidden');
+      confirmCb = null;
+    }
+    document.getElementById('confirm-yes-btn').addEventListener('click', async () => {
+      if (!confirmCb) return;
+      const btn = document.getElementById('confirm-yes-btn');
+      setBtnLoading(btn, true, 'Memproses...');
+      try { await confirmCb(); } finally { setBtnLoading(btn, false, 'Ya, Lanjutkan'); closeConfirmModal(); }
     });
 
-    function setButtonLoading(button, isLoading, loadingText = 'Menyimpan...') {
-      if (isLoading) {
-        button.dataset.originalText = button.innerHTML;
-        button.disabled = true;
-        button.classList.add('opacity-70', 'cursor-not-allowed');
-        button.innerHTML = `<svg class="animate-spin h-4 w-4 text-current" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg><span>${loadingText}</span>`;
-      } else {
-        button.disabled = false;
-        button.classList.remove('opacity-70', 'cursor-not-allowed');
-        button.innerHTML = button.dataset.originalText || loadingText;
-      }
-    }
-
-    function switchTab(tabName) {
-      const titles = {
-        dashboard: 'Dashboard Ringkasan',
-        perencanaan: 'Perencanaan & Pagu Anggaran',
-        keuangan: 'Realisasi & Transaksi Keuangan'
-      };
-      document.getElementById('page-title').textContent = titles[tabName];
-
-      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isActive = btn.dataset.nav === tabName;
-        if (btn.closest('aside')) {
-          btn.className = isActive
-            ? 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium bg-emerald-600 text-white transition'
-            : 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 transition';
-        } else {
-          btn.className = isActive
-            ? 'nav-btn flex flex-col items-center justify-center w-full h-full text-xs font-semibold text-emerald-600'
-            : 'nav-btn flex flex-col items-center justify-center w-full h-full text-xs font-medium text-slate-500';
-        }
-      });
-    }
-
-    function renderSkeletons() {
-      document.getElementById('kpi-container').innerHTML = [1, 2, 3].map(() => `
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 animate-pulse space-y-3">
-          <div class="h-3 bg-slate-200 rounded w-1/2"></div>
-          <div class="h-7 bg-slate-200 rounded w-3/4"></div>
-        </div>
-      `).join('');
-
-      const tableSkeleton = `
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 animate-pulse space-y-4">
-          <div class="h-4 bg-slate-200 rounded w-1/3"></div>
-          <div class="h-12 bg-slate-100 rounded-xl"></div>
-          <div class="h-12 bg-slate-100 rounded-xl"></div>
-          <div class="h-12 bg-slate-100 rounded-xl"></div>
-        </div>
-      `;
-      document.getElementById('dashboard-progress-list').innerHTML = tableSkeleton;
-      document.getElementById('list-perencanaan').innerHTML = tableSkeleton;
-      document.getElementById('list-keuangan').innerHTML = tableSkeleton;
-    }
-
-    async function loadAllData(notify = false) {
-      if (API_URL.includes('YOUR_DEPLOYMENT_ID')) {
-        showToast('Harap isi konstanta API_URL dengan URL Web App GAS Anda.', 'warning');
-        state.loading = false;
-        renderAll();
-        return;
-      }
-
-      state.loading = true;
-      renderSkeletons();
-
-      try {
-        const res = await fetch(`${API_URL}?action=getAll`);
-        const json = await res.json();
-        if (json.status === 'success') {
-          state.perencanaan = json.data.perencanaan || [];
-          state.keuangan = json.data.keuangan || [];
-          if (notify) showToast('Data berhasil diperbarui');
-        } else {
-          showToast(json.message || 'Gagal memuat data', 'error');
-        }
-      } catch (err) {
-        showToast('Koneksi ke server gagal: ' + err.message, 'error');
-      } finally {
-        state.loading = false;
-        renderAll();
-      }
-    }
-
-    function renderAll() {
-      const totalPagu = state.perencanaan.reduce((acc, item) => acc + Number(item.pagu_anggaran || 0), 0);
-      const totalRealisasi = state.keuangan.reduce((acc, item) => acc + Number(item.nominal || 0), 0);
-      const sisaAnggaran = totalPagu - totalRealisasi;
-      const persenSerapan = totalPagu > 0 ? ((totalRealisasi / totalPagu) * 100).toFixed(1) : 0;
-
-      document.getElementById('kpi-container').innerHTML = `
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <p class="text-xs font-semibold text-slate-500 uppercase">Total Pagu Perencanaan</p>
-          <p class="text-xl md:text-2xl font-bold text-slate-900 mt-1">${formatRupiah(totalPagu)}</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <p class="text-xs font-semibold text-slate-500 uppercase">Total Realisasi (${persenSerapan}%)</p>
-          <p class="text-xl md:text-2xl font-bold text-emerald-600 mt-1">${formatRupiah(totalRealisasi)}</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <p class="text-xs font-semibold text-slate-500 uppercase">Sisa Anggaran</p>
-          <p class="text-xl md:text-2xl font-bold ${sisaAnggaran < 0 ? 'text-rose-600' : 'text-slate-900'} mt-1">${formatRupiah(sisaAnggaran)}</p>
-        </div>
-      `;
-
-      const progressEl = document.getElementById('dashboard-progress-list');
-      if (state.perencanaan.length === 0) {
-        progressEl.innerHTML = `<p class="text-sm text-slate-500">Belum ada data perencanaan kegiatan.</p>`;
-      } else {
-        progressEl.innerHTML = state.perencanaan.map(plan => {
-          const terpakai = state.keuangan
-            .filter(k => String(k.id_perencanaan) === String(plan.id))
-            .reduce((sum, k) => sum + Number(k.nominal || 0), 0);
-          const pagu = Number(plan.pagu_anggaran || 0);
-          const pct = pagu > 0 ? Math.min(100, (terpakai / pagu) * 100).toFixed(1) : 0;
-          return `
-            <div class="border border-slate-100 rounded-xl p-4 bg-slate-50/60">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
-                <div>
-                  <span class="text-xs font-mono text-slate-500">${plan.kode_rekening}</span>
-                  <h4 class="text-sm font-bold text-slate-900">${plan.nama_kegiatan}</h4>
-                </div>
-                <span class="text-xs font-semibold text-emerald-700">${formatRupiah(terpakai)} / ${formatRupiah(pagu)} (${pct}%)</span>
-              </div>
-              <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                <div class="h-full bg-emerald-500 rounded-full" style="width: ${pct}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      const selectEl = document.getElementById('select-kegiatan');
-      selectEl.innerHTML = `<option value="">-- Pilih Kegiatan --</option>` +
-        state.perencanaan.map(p => `<option value="${p.id}" data-nama="${p.nama_kegiatan}">${p.kode_rekening} - ${p.nama_kegiatan}</option>`).join('');
-
-      renderPerencanaanList();
-      renderKeuanganList();
-    }
-
-    function renderPerencanaanList() {
-      const container = document.getElementById('list-perencanaan');
-      if (state.perencanaan.length === 0) {
-        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada data perencanaan. Silakan tambahkan di atas.</div>`;
-        return;
-      }
-
-      const desktopTable = `
-        <div class="hidden md:block bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-          <table class="w-full text-left border-collapse">
-            <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
-              <tr>
-                <th class="py-3.5 px-4">Kode</th>
-                <th class="py-3.5 px-4">Nama Kegiatan</th>
-                <th class="py-3.5 px-4">Sumber Dana</th>
-                <th class="py-3.5 px-4 text-right">Pagu Anggaran</th>
-                <th class="py-3.5 px-4 text-center">Aksi</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 text-sm">
-              ${state.perencanaan.map(item => `
-                <tr class="hover:bg-slate-50">
-                  <td class="py-3.5 px-4 font-mono text-xs text-slate-600">${item.kode_rekening}</td>
-                  <td class="py-3.5 px-4 font-semibold text-slate-900">${item.nama_kegiatan}</td>
-                  <td class="py-3.5 px-4"><span class="px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-lg">${item.sumber_dana}</span></td>
-                  <td class="py-3.5 px-4 text-right font-bold text-slate-900">${formatRupiah(item.pagu_anggaran)}</td>
-                  <td class="py-3.5 px-4 text-center">
-                    <button onclick="confirmDelete('deletePerencanaan', '${item.id}')" class="text-xs font-semibold text-rose-600 hover:text-rose-800 px-2.5 py-1.5 rounded-lg hover:bg-rose-50">Hapus</button>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
-
-      const mobileCards = `
-        <div class="block md:hidden space-y-3">
-          ${state.perencanaan.map(item => `
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="font-mono text-xs text-slate-500">${item.kode_rekening}</span>
-                <span class="px-2.5 py-0.5 text-xs font-medium bg-slate-100 text-slate-700 rounded-lg">${item.sumber_dana}</span>
-              </div>
-              <h4 class="font-bold text-slate-900 text-sm">${item.nama_kegiatan}</h4>
-              <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-                <span class="text-sm font-bold text-emerald-700">${formatRupiah(item.pagu_anggaran)}</span>
-                <button onclick="confirmDelete('deletePerencanaan', '${item.id}')" class="text-xs font-semibold text-rose-600 px-3 py-1.5 bg-rose-50 rounded-lg">Hapus</button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-
-      container.innerHTML = desktopTable + mobileCards;
-    }
-
-    function renderKeuanganList() {
-      const container = document.getElementById('list-keuangan');
-      if (state.keuangan.length === 0) {
-        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">Belum ada transaksi keuangan tercatat.</div>`;
-        return;
-      }
-
-      const desktopTable = `
-        <div class="hidden md:block bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-          <table class="w-full text-left border-collapse">
-            <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
-              <tr>
-                <th class="py-3.5 px-4">Tanggal</th>
-                <th class="py-3.5 px-4">Kegiatan & Uraian</th>
-                <th class="py-3.5 px-4">Status SPJ</th>
-                <th class="py-3.5 px-4 text-right">Nominal</th>
-                <th class="py-3.5 px-4 text-center">Bukti & Aksi</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 text-sm">
-              ${state.keuangan.map(item => `
-                <tr class="hover:bg-slate-50">
-                  <td class="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">${String(item.tanggal).slice(0, 10)}</td>
-                  <td class="py-3.5 px-4">
-                    <div class="font-semibold text-slate-900">${item.uraian}</div>
-                    <div class="text-xs text-slate-500">${item.nama_kegiatan}</div>
-                  </td>
-                  <td class="py-3.5 px-4">
-                    <span class="px-2.5 py-1 text-xs font-medium bg-emerald-50 text-emerald-700 rounded-lg">${item.status_spj}</span>
-                  </td>
-                  <td class="py-3.5 px-4 text-right font-bold text-slate-900">${formatRupiah(item.nominal)}</td>
-                  <td class="py-3.5 px-4 text-center space-x-1">
-                    ${item.bukti_url ? `<a href="${item.bukti_url}" target="_blank" class="inline-block text-xs font-semibold text-sky-600 hover:text-sky-800 px-2.5 py-1.5 rounded-lg bg-sky-50">Berkas</a>` : ''}
-                    <button onclick="confirmDelete('deleteKeuangan', '${item.id}')" class="text-xs font-semibold text-rose-600 hover:text-rose-800 px-2.5 py-1.5 rounded-lg hover:bg-rose-50">Hapus</button>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
-
-      const mobileCards = `
-        <div class="block md:hidden space-y-3">
-          ${state.keuangan.map(item => `
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-xs text-slate-500">${String(item.tanggal).slice(0, 10)}</span>
-                <span class="px-2.5 py-0.5 text-xs font-medium bg-emerald-50 text-emerald-700 rounded-lg">${item.status_spj}</span>
-              </div>
-              <h4 class="font-bold text-slate-900 text-sm">${item.uraian}</h4>
-              <p class="text-xs text-slate-500">${item.nama_kegiatan}</p>
-              <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-                <span class="text-sm font-bold text-slate-900">${formatRupiah(item.nominal)}</span>
-                <div class="flex items-center gap-2">
-                  ${item.bukti_url ? `<a href="${item.bukti_url}" target="_blank" class="text-xs font-semibold text-sky-600 px-3 py-1.5 bg-sky-50 rounded-lg">Berkas</a>` : ''}
-                  <button onclick="confirmDelete('deleteKeuangan', '${item.id}')" class="text-xs font-semibold text-rose-600 px-3 py-1.5 bg-rose-50 rounded-lg">Hapus</button>
-                </div>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-
-      container.innerHTML = desktopTable + mobileCards;
-    }
-
     function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result.split(',')[1]);
-        reader.onerror = error => reject(error);
-        reader.readAsDataURL(file);
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result.split(',')[1]);
+        r.onerror = rej;
+        r.readAsDataURL(file);
       });
     }
 
-    async function postToGas(payload) {
+    async function postApi(payload) {
+      payload.actor = currentUser;
       const res = await fetch(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -540,83 +602,642 @@
       return await res.json();
     }
 
-    document.getElementById('form-perencanaan').addEventListener('submit', async (e) => {
+    // ================= AUTH & NAVIGATION =================
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const form = e.target;
-      const btn = form.querySelector('button[type="submit"]');
-      const data = Object.fromEntries(new FormData(form).entries());
-      data.action = 'addPerencanaan';
-
-      setButtonLoading(btn, true, 'Menyimpan...');
+      if (API_URL.includes('YOUR_DEPLOYMENT_ID')) {
+        showToast('Harap isi API_URL dengan URL Web App Apps Script terlebih dahulu.', 'warning');
+        return;
+      }
+      const btn = e.target.querySelector('button[type="submit"]');
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      data.action = 'login';
+      setBtnLoading(btn, true, 'Memverifikasi...');
       try {
-        const res = await postToGas(data);
+        const res = await postApi(data);
         if (res.status === 'success') {
+          currentUser = res.data;
+          sessionStorage.setItem('gancang_user', JSON.stringify(currentUser));
+          initSession();
           showToast(res.message);
-          form.reset();
-          await loadAllData(false);
         } else {
-          showToast(res.message || 'Gagal menyimpan', 'error');
+          showToast(res.message, 'error');
         }
       } catch (err) {
-        showToast('Error: ' + err.message, 'error');
+        showToast('Gagal terhubung ke server: ' + err.message, 'error');
       } finally {
-        setButtonLoading(btn, false, 'Simpan Perencanaan');
+        setBtnLoading(btn, false, 'Masuk ke Sistem');
       }
     });
 
-    document.getElementById('form-keuangan').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const form = e.target;
-      const btn = form.querySelector('button[type="submit"]');
-      const select = document.getElementById('select-kegiatan');
-      const selectedOption = select.options[select.selectedIndex];
-      const fileInput = document.getElementById('input-bukti-file');
+    function logout() {
+      sessionStorage.removeItem('gancang_user');
+      currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
 
-      const data = Object.fromEntries(new FormData(form).entries());
-      data.action = 'addKeuangan';
-      data.nama_kegiatan = selectedOption ? selectedOption.dataset.nama : '-';
+    function initSession() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('app-shell').classList.add('flex');
 
-      setButtonLoading(btn, true, 'Menyimpan...');
-      try {
-        if (fileInput.files.length > 0) {
-          const file = fileInput.files[0];
-          if (file.size > 5 * 1024 * 1024) {
-            showToast('Ukuran file maksimal 5MB', 'warning');
-            return;
-          }
-          data.fileData = await fileToBase64(file);
-          data.fileName = file.name;
-          data.fileMime = file.type;
-        }
+      document.getElementById('sidebar-user-name').textContent = currentUser.nama;
+      document.getElementById('sidebar-user-role').textContent = `${currentUser.role} • ${currentUser.seksi}`;
 
-        const res = await postToGas(data);
-        if (res.status === 'success') {
-          showToast(res.message);
-          form.reset();
-          await loadAllData(false);
+      const allowed = MENUS.filter(m => m.roles.includes(currentUser.role));
+      document.getElementById('desktop-nav').innerHTML = allowed.map(m => `
+        <button onclick="switchTab('${m.id}')" data-nav="${m.id}" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+          <span>${m.icon}</span> <span>${m.label}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('mobile-nav').innerHTML = allowed.slice(0, 5).map(m => `
+        <button onclick="switchTab('${m.id}')" data-nav="${m.id}" class="nav-btn flex flex-col items-center justify-center w-full h-full text-[11px] font-medium text-slate-500">
+          <span class="text-base">${m.icon}</span><span>${m.short}</span>
+        </button>
+      `).join('');
+
+      // Pembatasan UI form berdasarkan Role
+      document.getElementById('dpa-form-card').classList.toggle('hidden', currentUser.role !== 'ADMIN');
+      document.getElementById('spj-form-card').classList.toggle('hidden', !['ADMIN', 'PPTK'].includes(currentUser.role));
+      document.getElementById('pajak-form-card').classList.toggle('hidden', !['ADMIN', 'VERIFIKATOR'].includes(currentUser.role));
+
+      switchTab('dashboard');
+      loadAllData(false);
+    }
+
+    function switchTab(id) {
+      const m = MENUS.find(x => x.id === id);
+      if (m) document.getElementById('page-title').textContent = m.label;
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`tab-${id}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === id;
+        if (btn.closest('aside')) {
+          btn.className = active
+            ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white transition'
+            : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
         } else {
-          showToast(res.message || 'Gagal mencatat transaksi', 'error');
-        }
-      } catch (err) {
-        showToast('Error: ' + err.message, 'error');
-      } finally {
-        setButtonLoading(btn, false, 'Catat Transaksi');
-      }
-    });
-
-    function confirmDelete(action, id) {
-      openConfirmModal('Data yang dihapus dari Google Sheets tidak dapat dikembalikan. Lanjutkan?', async () => {
-        const res = await postToGas({ action, id });
-        if (res.status === 'success') {
-          showToast(res.message);
-          await loadAllData(false);
-        } else {
-          showToast(res.message || 'Gagal menghapus data', 'error');
+          btn.className = active
+            ? 'nav-btn flex flex-col items-center justify-center w-full h-full text-[11px] font-bold text-emerald-600'
+            : 'nav-btn flex flex-col items-center justify-center w-full h-full text-[11px] font-medium text-slate-500';
         }
       });
     }
 
-    loadAllData(false);
+    function renderSkeletons() {
+      document.getElementById('kpi-container').innerHTML = [1,2,3,4,5].map(() => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 animate-pulse space-y-2">
+          <div class="h-3 bg-slate-200 rounded w-1/2"></div>
+          <div class="h-6 bg-slate-200 rounded w-3/4"></div>
+        </div>
+      `).join('');
+    }
+
+    async function loadAllData(notify = false) {
+      renderSkeletons();
+      try {
+        const url = `${API_URL}?action=getAll&role=${encodeURIComponent(currentUser.role)}&seksi=${encodeURIComponent(currentUser.seksi)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        if (json.status === 'success') {
+          db = json.data;
+          renderAll();
+          if (notify) showToast('Data berhasil disinkronkan');
+        } else {
+          showToast(json.message, 'error');
+        }
+      } catch (err) {
+        showToast('Gagal memuat data: ' + err.message, 'error');
+      }
+    }
+
+    function renderAll() {
+      populateDropdowns();
+      renderDashboard();
+      renderDPAList();
+      renderRAKList();
+      renderSPJList();
+      renderPajakList();
+      renderArsipList();
+      if (currentUser.role === 'ADMIN') renderUsersAndAudit();
+    }
+
+    function populateDropdowns() {
+      const dpaOptions = `<option value="">-- Pilih Kode Rekening / Subkegiatan --</option>` + db.dpa.map(d => {
+        const pagu = Number(d.pagu_perubahan) > 0 ? Number(d.pagu_perubahan) : Number(d.pagu_murni);
+        return `<option value="${d.id}">${d.kode_subkegiatan} | ${d.kode_rekening} - ${d.uraian_belanja} (${fmtRp(pagu)})</option>`;
+      }).join('');
+      document.getElementById('rak-select-dpa').innerHTML = dpaOptions;
+      document.getElementById('spj-select-dpa').innerHTML = dpaOptions;
+
+      const spjOptions = `<option value="">-- Pilih Transaksi SPJ --</option>` + db.spj.map(s =>
+        `<option value="${s.id}">${s.no_bukti} - ${s.uraian} (${fmtRp(s.nilai_bruto)})</option>`
+      ).join('');
+      document.getElementById('pajak-select-spj').innerHTML = spjOptions;
+
+      const subs = [...new Set(db.spj.map(s => s.kode_subkegiatan).filter(Boolean))];
+      document.getElementById('search-arsip-sub').innerHTML = `<option value="">Semua Subkegiatan</option>` +
+        subs.map(sub => `<option value="${sub}">${sub}</option>`).join('');
+    }
+
+    // ================= MODUL 8: DASBOR & CHART =================
+    function renderDashboard() {
+      const totalPagu = db.dpa.reduce((a, d) => a + (Number(d.pagu_perubahan) > 0 ? Number(d.pagu_perubahan) : Number(d.pagu_murni)), 0);
+      const totalCair = db.spj.filter(s => s.status_verifikasi === 'CAIR' || s.status_verifikasi === 'DISETUJUI').reduce((a, s) => a + Number(s.nilai_bruto || 0), 0);
+      const sisaPagu = totalPagu - totalCair;
+      const pajakBelum = db.pajak.filter(p => p.status_setor === 'BELUM_SETOR').reduce((a, p) => a + Number(p.nilai_pajak || 0), 0);
+      const tungguVerif = db.spj.filter(s => s.status_verifikasi === 'MENUNGGU_VERIFIKASI').length;
+
+      document.getElementById('kpi-container').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <p class="text-[11px] font-bold text-slate-400 uppercase">Pagu Aktif</p>
+          <p class="text-lg font-extrabold text-slate-900 mt-1">${fmtRp(totalPagu)}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <p class="text-[11px] font-bold text-slate-400 uppercase">Realisasi Belanja</p>
+          <p class="text-lg font-extrabold text-emerald-600 mt-1">${fmtRp(totalCair)}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <p class="text-[11px] font-bold text-slate-400 uppercase">Sisa Pagu</p>
+          <p class="text-lg font-extrabold text-slate-900 mt-1">${fmtRp(sisaPagu)}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <p class="text-[11px] font-bold text-slate-400 uppercase">Pajak Belum Setor</p>
+          <p class="text-lg font-extrabold text-amber-600 mt-1">${fmtRp(pajakBelum)}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <p class="text-[11px] font-bold text-slate-400 uppercase">Menunggu Verifikasi</p>
+          <p class="text-lg font-extrabold text-sky-600 mt-1">${tungguVerif} Berkas</p>
+        </div>
+      `;
+
+      // Grafik per Seksi
+      const seksiMap = {};
+      db.dpa.forEach(d => {
+        const s = d.seksi_pengampu || 'Lainnya';
+        if (!seksiMap[s]) seksiMap[s] = { pagu: 0, real: 0 };
+        seksiMap[s].pagu += (Number(d.pagu_perubahan) > 0 ? Number(d.pagu_perubahan) : Number(d.pagu_murni));
+      });
+      db.spj.filter(x => x.status_verifikasi === 'CAIR' || x.status_verifikasi === 'DISETUJUI').forEach(x => {
+        const s = x.seksi_pengampu || 'Lainnya';
+        if (!seksiMap[s]) seksiMap[s] = { pagu: 0, real: 0 };
+        seksiMap[s].real += Number(x.nilai_bruto || 0);
+      });
+
+      const labels = Object.keys(seksiMap);
+      const ctx = document.getElementById('chart-seksi').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Pagu Aktif', data: labels.map(l => seksiMap[l].pagu), backgroundColor: '#cbd5e1', borderRadius: 6 },
+            { label: 'Realisasi', data: labels.map(l => seksiMap[l].real), backgroundColor: '#10b981', borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      // Daftar Progres Subkegiatan
+      const listEl = document.getElementById('dashboard-subkegiatan-list');
+      if (db.dpa.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-500">Belum ada data DPA/DPPA.</p>`;
+      } else {
+        listEl.innerHTML = db.dpa.map(d => {
+          const pagu = Number(d.pagu_perubahan) > 0 ? Number(d.pagu_perubahan) : Number(d.pagu_murni);
+          const real = db.spj.filter(s => String(s.id_dpa) === String(d.id) && ['CAIR', 'DISETUJUI'].includes(s.status_verifikasi)).reduce((sum, s) => sum + Number(s.nilai_bruto || 0), 0);
+          const pctKeu = pagu > 0 ? Math.min(100, (real / pagu) * 100).toFixed(1) : 0;
+          const rakRows = db.rak.filter(r => String(r.id_dpa) === String(d.id));
+          const latestFisik = rakRows.length > 0 ? rakRows[0].realisasi_fisik : 0;
+          return `
+            <div class="p-4 rounded-xl border border-slate-100 bg-slate-50/70 space-y-2">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <div>
+                  <span class="text-[11px] font-mono text-slate-500">${d.kode_subkegiatan} • ${d.kode_rekening} (${d.seksi_pengampu})</span>
+                  <h4 class="text-sm font-bold text-slate-900">${d.nama_subkegiatan} — ${d.uraian_belanja}</h4>
+                </div>
+                <div class="text-xs font-semibold text-right">
+                  <span class="text-emerald-700">Keu: ${pctKeu}% (${fmtRp(real)})</span> • <span class="text-sky-700">Fisik: ${latestFisik}%</span>
+                </div>
+              </div>
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-500" style="width: ${pctKeu}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // ================= MODUL 2: DPA / DPPA =================
+    document.getElementById('form-dpa').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      data.action = 'saveDPA';
+      const f = document.getElementById('file-dpa').files[0];
+      setBtnLoading(btn, true, 'Menyimpan Pagu...');
+      try {
+        if (f) { data.fileData = await fileToBase64(f); data.fileName = f.name; data.fileMime = f.type; }
+        const res = await postApi(data);
+        if (res.status === 'success') { showToast(res.message); resetFormDPA(); await loadAllData(false); }
+        else showToast(res.message, 'error');
+      } finally { setBtnLoading(btn, false, 'Simpan Master Pagu'); }
+    });
+
+    function editDPA(id) {
+      const d = db.dpa.find(x => String(x.id) === String(id));
+      if (!d) return;
+      const f = document.getElementById('form-dpa');
+      f.id.value = d.id; f.tahun.value = d.tahun; f.seksi_pengampu.value = d.seksi_pengampu;
+      f.sumber_dana.value = d.sumber_dana; f.nama_program.value = d.nama_program;
+      f.nama_kegiatan.value = d.nama_kegiatan; f.kode_subkegiatan.value = d.kode_subkegiatan;
+      f.nama_subkegiatan.value = d.nama_subkegiatan; f.kode_rekening.value = d.kode_rekening;
+      f.uraian_belanja.value = d.uraian_belanja; f.pagu_murni.value = d.pagu_murni;
+      f.pagu_perubahan.value = d.pagu_perubahan;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function resetFormDPA() { document.getElementById('form-dpa').reset(); document.getElementById('dpa-id').value = ''; }
+
+    function renderDPAList() {
+      const el = document.getElementById('list-dpa');
+      if (db.dpa.length === 0) { el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border">Belum ada data Master DPA.</div>`; return; }
+      const rows = db.dpa.map(d => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3.5 text-xs"><div class="font-mono text-slate-500">${d.kode_subkegiatan}</div><div class="font-bold text-slate-900">${d.nama_subkegiatan}</div><div class="text-[11px] text-emerald-700">${d.seksi_pengampu}</div></td>
+          <td class="p-3.5 text-xs"><div class="font-mono">${d.kode_rekening}</div><div>${d.uraian_belanja}</div></td>
+          <td class="p-3.5 text-xs text-right">${fmtRp(d.pagu_murni)}</td>
+          <td class="p-3.5 text-xs text-right font-bold text-slate-900">${fmtRp(d.pagu_perubahan)}</td>
+          <td class="p-3.5 text-xs text-center space-x-1">
+            ${d.file_dpa_url ? `<a href="${d.file_dpa_url}" target="_blank" class="px-2 py-1 bg-sky-50 text-sky-700 rounded-lg font-semibold">PDF</a>` : ''}
+            ${currentUser.role === 'ADMIN' ? `<button onclick="editDPA('${d.id}')" class="px-2 py-1 bg-amber-50 text-amber-700 rounded-lg font-semibold">Edit</button>` : ''}
+          </td>
+        </tr>`).join('');
+
+      const cards = db.dpa.map(d => `
+        <div class="bg-white rounded-2xl border p-4 space-y-2">
+          <div class="flex justify-between text-[11px] font-mono text-slate-500"><span>${d.kode_subkegiatan}</span><span>${d.seksi_pengampu}</span></div>
+          <h4 class="text-sm font-bold text-slate-900">${d.nama_subkegiatan}</h4>
+          <p class="text-xs text-slate-600">${d.kode_rekening} - ${d.uraian_belanja}</p>
+          <div class="pt-2 border-t flex justify-between items-center text-xs">
+            <span>Pagu DPPA: <strong class="text-emerald-700">${fmtRp(d.pagu_perubahan)}</strong></span>
+            <div class="space-x-1">
+              ${d.file_dpa_url ? `<a href="${d.file_dpa_url}" target="_blank" class="px-2.5 py-1 bg-sky-50 text-sky-700 rounded-lg font-semibold">PDF</a>` : ''}
+              ${currentUser.role === 'ADMIN' ? `<button onclick="editDPA('${d.id}')" class="px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg font-semibold">Edit</button>` : ''}
+            </div>
+          </div>
+        </div>`).join('');
+
+      el.innerHTML = `
+        <div class="hidden md:block bg-white rounded-2xl border overflow-hidden"><table class="w-full text-left"><thead class="bg-slate-50 border-b text-[11px] font-bold text-slate-600 uppercase"><tr><th class="p-3.5">Subkegiatan & Seksi</th><th class="p-3.5">Rekening Belanja</th><th class="p-3.5 text-right">Pagu Murni</th><th class="p-3.5 text-right">Pagu DPPA</th><th class="p-3.5 text-center">Aksi</th></tr></thead><tbody class="divide-y">${rows}</tbody></table></div>
+        <div class="block md:hidden space-y-3">${cards}</div>`;
+    }
+
+    // ================= MODUL 3: RAK & FISIK =================
+    document.getElementById('form-rak').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const dpa = db.dpa.find(x => String(x.id) === String(data.id_dpa));
+      if (!dpa) return;
+      data.action = 'saveRAK';
+      data.tahun = dpa.tahun; data.kode_subkegiatan = dpa.kode_subkegiatan;
+      data.nama_subkegiatan = dpa.nama_subkegiatan; data.seksi_pengampu = dpa.seksi_pengampu;
+
+      setBtnLoading(btn, true, 'Menyimpan RAK...');
+      try {
+        const res = await postApi(data);
+        if (res.status === 'success') { showToast(res.message); e.target.reset(); await loadAllData(false); }
+        else showToast(res.message, 'error');
+      } finally { setBtnLoading(btn, false, 'Simpan RAK & Target Fisik'); }
+    });
+
+    async function toggleLockRAK(id, nextState) {
+      const res = await postApi({ action: 'toggleLockRAK', id, status_kunci: nextState });
+      if (res.status === 'success') { showToast(res.message); await loadAllData(false); }
+    }
+
+    function renderRAKList() {
+      const el = document.getElementById('list-rak');
+      if (db.rak.length === 0) { el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border">Belum ada jadwal RAK bulanan.</div>`; return; }
+      const rows = db.rak.map(r => `
+        <tr class="hover:bg-slate-50 text-xs">
+          <td class="p-3.5 font-bold">Bulan ${r.bulan} (${r.tahun})</td>
+          <td class="p-3.5"><div>${r.nama_subkegiatan}</div><div class="text-[11px] text-slate-500">${r.seksi_pengampu}</div></td>
+          <td class="p-3.5 text-right font-semibold">${fmtRp(r.target_keuangan)}</td>
+          <td class="p-3.5 text-center">${r.target_fisik}% / <strong>${r.realisasi_fisik}%</strong></td>
+          <td class="p-3.5 text-center">
+            <span class="px-2 py-1 rounded-lg font-bold ${r.status_kunci === 'TERKUNCI' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'}">${r.status_kunci}</span>
+            ${currentUser.role === 'ADMIN' ? `<button onclick="toggleLockRAK('${r.id}', '${r.status_kunci === 'TERKUNCI' ? 'TERBUKA' : 'TERKUNCI'}')" class="ml-1 underline text-sky-600">${r.status_kunci === 'TERKUNCI' ? 'Buka' : 'Kunci'}</button>` : ''}
+          </td>
+        </tr>`).join('');
+
+      const cards = db.rak.map(r => `
+        <div class="bg-white rounded-2xl border p-4 space-y-2 text-xs">
+          <div class="flex justify-between font-bold"><span>Bulan ${r.bulan}/${r.tahun}</span><span class="text-amber-700">${r.status_kunci}</span></div>
+          <p class="font-semibold text-slate-900">${r.nama_subkegiatan}</p>
+          <p>Target Keuangan: <strong>${fmtRp(r.target_keuangan)}</strong> • Fisik: ${r.realisasi_fisik}% / ${r.target_fisik}%</p>
+          ${r.catatan_geser ? `<p class="text-slate-500 italic">Catatan: ${r.catatan_geser}</p>` : ''}
+        </div>`).join('');
+
+      el.innerHTML = `
+        <div class="hidden md:block bg-white rounded-2xl border overflow-hidden"><table class="w-full text-left"><thead class="bg-slate-50 border-b text-[11px] font-bold text-slate-600 uppercase"><tr><th class="p-3.5">Bulan</th><th class="p-3.5">Subkegiatan</th><th class="p-3.5 text-right">Target Keuangan</th><th class="p-3.5 text-center">Target/Real Fisik</th><th class="p-3.5 text-center">Status Jadwal</th></tr></thead><tbody class="divide-y">${rows}</tbody></table></div>
+        <div class="block md:hidden space-y-3">${cards}</div>`;
+    }
+
+    // ================= MODUL 4 & 5: PENGAJUAN & VERIFIKASI =================
+    function updateLiveSisaPagu() {
+      const idDpa = document.getElementById('spj-select-dpa').value;
+      const badge = document.getElementById('live-sisa-pagu');
+      const dpa = db.dpa.find(x => String(x.id) === String(idDpa));
+      if (!dpa) { badge.textContent = 'Sisa Pagu: Pilih Rekening'; return; }
+      const pagu = Number(dpa.pagu_perubahan) > 0 ? Number(dpa.pagu_perubahan) : Number(dpa.pagu_murni);
+      const terpakai = db.spj.filter(s => String(s.id_dpa) === String(idDpa) && s.status_verifikasi !== 'DITOLAK').reduce((sum, s) => sum + Number(s.nilai_bruto || 0), 0);
+      badge.textContent = `Sisa Pagu: ${fmtRp(pagu - terpakai)}`;
+    }
+
+    document.getElementById('form-spj').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      data.action = 'savePengajuan';
+      const f = document.getElementById('file-spj').files[0];
+      setBtnLoading(btn, true, 'Mengirim Berkas...');
+      try {
+        if (f) { data.fileData = await fileToBase64(f); data.fileName = f.name; data.fileMime = f.type; }
+        const res = await postApi(data);
+        if (res.status === 'success') { showToast(res.message); resetFormSPJ(); await loadAllData(false); }
+        else showToast(res.message, 'error');
+      } finally { setBtnLoading(btn, false, 'Kirim Pengajuan'); }
+    });
+
+    function editRevisiSPJ(id) {
+      const s = db.spj.find(x => String(x.id) === String(id));
+      if (!s) return;
+      const f = document.getElementById('form-spj');
+      f.id.value = s.id; f.id_dpa.value = s.id_dpa; f.jenis_pencairan.value = s.jenis_pencairan;
+      f.tanggal.value = String(s.tanggal).slice(0, 10); f.no_bukti.value = s.no_bukti;
+      f.nilai_bruto.value = s.nilai_bruto; f.uraian.value = s.uraian;
+      updateLiveSisaPagu();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function resetFormSPJ() { document.getElementById('form-spj').reset(); document.getElementById('spj-id').value = ''; updateLiveSisaPagu(); }
+
+    function openVerifyModal(id) {
+      const s = db.spj.find(x => String(x.id) === String(id));
+      if (!s) return;
+      document.getElementById('ver-id').value = s.id;
+      document.getElementById('ver-title').textContent = `${s.no_bukti} (${s.jenis_pencairan}) — ${fmtRp(s.nilai_bruto)}`;
+      document.getElementById('ver-subtitle').textContent = `${s.seksi_pengampu} | ${s.uraian}`;
+      document.getElementById('ver-status').value = s.status_verifikasi === 'MENUNGGU_VERIFIKASI' ? 'DISETUJUI' : s.status_verifikasi;
+      document.getElementById('ver-catatan').value = s.catatan_verifikator || '';
+      document.getElementById('ver-no-spp').value = s.no_spp || '';
+      document.getElementById('ver-tgl-spp').value = String(s.tgl_spp || '').slice(0, 10);
+      document.getElementById('ver-no-spm').value = s.no_spm || '';
+      document.getElementById('ver-tgl-spm').value = String(s.tgl_spm || '').slice(0, 10);
+      document.getElementById('ver-no-sp2d').value = s.no_sp2d || '';
+      document.getElementById('ver-tgl-sp2d').value = String(s.tgl_sp2d || '').slice(0, 10);
+      document.getElementById('verify-modal').classList.replace('hidden', 'flex');
+    }
+    function closeVerifyModal() { document.getElementById('verify-modal').classList.replace('flex', 'hidden'); }
+
+    document.getElementById('form-verifikasi').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      data.action = 'verifikasiSPJ';
+      data.checklist = [...document.querySelectorAll('.ver-chk:checked')].map(c => c.value);
+      setBtnLoading(btn, true, 'Menyimpan...');
+      try {
+        const res = await postApi(data);
+        if (res.status === 'success') { showToast(res.message); closeVerifyModal(); await loadAllData(false); }
+        else showToast(res.message, 'error');
+      } finally { setBtnLoading(btn, false, 'Simpan Keputusan'); }
+    });
+
+    function statusBadge(st) {
+      const map = {
+        MENUNGGU_VERIFIKASI: 'bg-amber-100 text-amber-800',
+        REVISI: 'bg-rose-100 text-rose-800',
+        DISETUJUI: 'bg-sky-100 text-sky-800',
+        CAIR: 'bg-emerald-100 text-emerald-800',
+        DITOLAK: 'bg-slate-200 text-slate-700'
+      };
+      return `<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${map[st] || 'bg-slate-100'}">${st}</span>`;
+    }
+
+    function renderSPJList() {
+      const el = document.getElementById('list-spj');
+      if (db.spj.length === 0) { el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border">Belum ada pengajuan pencairan.</div>`; return; }
+      const canVerify = ['ADMIN', 'VERIFIKATOR'].includes(currentUser.role);
+
+      const rows = db.spj.map(s => `
+        <tr class="hover:bg-slate-50 text-xs">
+          <td class="p-3.5"><div class="font-bold text-slate-900">${s.no_bukti}</div><div class="text-[11px] text-slate-500">${String(s.tanggal).slice(0,10)} • ${s.jenis_pencairan}</div></td>
+          <td class="p-3.5"><div class="font-semibold">${s.uraian}</div><div class="text-[11px] text-slate-500">${s.seksi_pengampu} • ${s.kode_rekening}</div>${s.catatan_verifikator ? `<div class="text-[11px] text-rose-600 mt-0.5">Catatan: ${s.catatan_verifikator}</div>` : ''}</td>
+          <td class="p-3.5 text-right font-bold">${fmtRp(s.nilai_bruto)}</td>
+          <td class="p-3.5 text-center space-y-1"><div>${statusBadge(s.status_verifikasi)}</div>${s.no_sp2d ? `<div class="text-[10px] font-mono text-emerald-700">SP2D: ${s.no_sp2d}</div>` : ''}</td>
+          <td class="p-3.5 text-center space-x-1 whitespace-nowrap">
+            ${s.bukti_url ? `<a href="${s.bukti_url}" target="_blank" class="px-2 py-1 bg-slate-100 text-slate-700 rounded-lg font-semibold">PDF</a>` : ''}
+            ${s.status_verifikasi === 'REVISI' ? `<button onclick="editRevisiSPJ('${s.id}')" class="px-2 py-1 bg-amber-50 text-amber-700 rounded-lg font-semibold">Perbaiki</button>` : ''}
+            ${canVerify ? `<button onclick="openVerifyModal('${s.id}')" class="px-2 py-1 bg-emerald-600 text-white rounded-lg font-semibold">Verifikasi</button>` : ''}
+          </td>
+        </tr>`).join('');
+
+      const cards = db.spj.map(s => `
+        <div class="bg-white rounded-2xl border p-4 space-y-2 text-xs">
+          <div class="flex justify-between items-center"><span class="font-bold">${s.no_bukti}</span>${statusBadge(s.status_verifikasi)}</div>
+          <p class="font-semibold text-slate-900">${s.uraian}</p>
+          <p class="text-slate-500">${s.seksi_pengampu} • ${fmtRp(s.nilai_bruto)}</p>
+          ${s.catatan_verifikator ? `<p class="text-rose-600">Catatan: ${s.catatan_verifikator}</p>` : ''}
+          <div class="pt-2 border-t flex justify-end gap-2">
+            ${s.bukti_url ? `<a href="${s.bukti_url}" target="_blank" class="px-2.5 py-1 bg-slate-100 rounded-lg font-semibold">PDF</a>` : ''}
+            ${s.status_verifikasi === 'REVISI' ? `<button onclick="editRevisiSPJ('${s.id}')" class="px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg font-semibold">Perbaiki</button>` : ''}
+            ${canVerify ? `<button onclick="openVerifyModal('${s.id}')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg font-semibold">Verifikasi</button>` : ''}
+          </div>
+        </div>`).join('');
+
+      el.innerHTML = `
+        <div class="hidden md:block bg-white rounded-2xl border overflow-hidden"><table class="w-full text-left"><thead class="bg-slate-50 border-b text-[11px] font-bold text-slate-600 uppercase"><tr><th class="p-3.5">No. Bukti</th><th class="p-3.5">Uraian & Seksi</th><th class="p-3.5 text-right">Nilai Bruto</th><th class="p-3.5 text-center">Status & SP2D</th><th class="p-3.5 text-center">Aksi</th></tr></thead><tbody class="divide-y">${rows}</tbody></table></div>
+        <div class="block md:hidden space-y-3">${cards}</div>`;
+    }
+
+    // ================= MODUL 6: PAJAK =================
+    function autoFillPajakBruto() {
+      const id = document.getElementById('pajak-select-spj').value;
+      const s = db.spj.find(x => String(x.id) === String(id));
+      if (!s) return;
+      document.getElementById('pajak-bruto').value = s.nilai_bruto;
+      hitungNettoPajak();
+    }
+    function hitungNettoPajak() {
+      const b = Number(document.getElementById('pajak-bruto').value) || 0;
+      const p = Number(document.getElementById('pajak-potongan').value) || 0;
+      document.getElementById('pajak-netto-view').value = fmtRp(b - p);
+    }
+
+    document.getElementById('form-pajak').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const s = db.spj.find(x => String(x.id) === String(data.id_pengajuan));
+      data.action = 'savePajak';
+      data.no_bukti = s ? s.no_bukti : '-';
+      data.seksi_pengampu = s ? s.seksi_pengampu : currentUser.seksi;
+
+      setBtnLoading(btn, true, 'Menyimpan Pajak...');
+      try {
+        const res = await postApi(data);
+        if (res.status === 'success') { showToast(res.message); resetFormPajak(); await loadAllData(false); }
+        else showToast(res.message, 'error');
+      } finally { setBtnLoading(btn, false, 'Simpan Data Pajak'); }
+    });
+
+    function editPajak(id) {
+      const p = db.pajak.find(x => String(x.id) === String(id));
+      if (!p) return;
+      document.getElementById('pajak-id').value = p.id;
+      document.getElementById('pajak-select-spj').value = p.id_pengajuan;
+      document.getElementById('pajak-jenis').value = p.jenis_pajak;
+      document.getElementById('pajak-bruto').value = p.nilai_bruto;
+      document.getElementById('pajak-potongan').value = p.nilai_pajak;
+      document.getElementById('pajak-billing').value = p.kode_billing;
+      document.getElementById('pajak-tgl-setor').value = String(p.tanggal_setor || '').slice(0, 10);
+      document.getElementById('pajak-ntpn').value = p.ntpn;
+      hitungNettoPajak();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function resetFormPajak() { document.getElementById('form-pajak').reset(); document.getElementById('pajak-id').value = ''; document.getElementById('pajak-netto-view').value = ''; }
+
+    function renderPajakList() {
+      const el = document.getElementById('list-pajak');
+      if (db.pajak.length === 0) { el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border">Belum ada catatan potongan pajak.</div>`; return; }
+      const rows = db.pajak.map(p => `
+        <tr class="hover:bg-slate-50 text-xs">
+          <td class="p-3.5"><div class="font-bold">${p.no_bukti}</div><div class="text-[11px] text-slate-500">${p.seksi_pengampu}</div></td>
+          <td class="p-3.5 font-semibold">${p.jenis_pajak}</td>
+          <td class="p-3.5 text-right text-rose-600 font-bold">${fmtRp(p.nilai_pajak)}</td>
+          <td class="p-3.5 text-right font-semibold text-emerald-700">${fmtRp(p.nilai_netto)}</td>
+          <td class="p-3.5 text-xs"><div>Billing: ${p.kode_billing || '-'}</div><div>NTPN: <strong>${p.ntpn || '-'}</strong></div></td>
+          <td class="p-3.5 text-center">
+            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${p.status_setor === 'SUDAH_SETOR' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${p.status_setor}</span>
+            ${['ADMIN', 'VERIFIKATOR'].includes(currentUser.role) ? `<button onclick="editPajak('${p.id}')" class="ml-1 underline text-sky-600">Input NTPN</button>` : ''}
+          </td>
+        </tr>`).join('');
+
+      const cards = db.pajak.map(p => `
+        <div class="bg-white rounded-2xl border p-4 space-y-1.5 text-xs">
+          <div class="flex justify-between font-bold"><span>${p.no_bukti} • ${p.jenis_pajak}</span><span class="${p.status_setor === 'SUDAH_SETOR' ? 'text-emerald-700' : 'text-rose-600'}">${p.status_setor}</span></div>
+          <p>Potongan: <strong>${fmtRp(p.nilai_pajak)}</strong> • Netto: <strong>${fmtRp(p.nilai_netto)}</strong></p>
+          <p class="text-slate-500">Billing: ${p.kode_billing || '-'} | NTPN: ${p.ntpn || '-'}</p>
+        </div>`).join('');
+
+      el.innerHTML = `
+        <div class="hidden md:block bg-white rounded-2xl border overflow-hidden"><table class="w-full text-left"><thead class="bg-slate-50 border-b text-[11px] font-bold text-slate-600 uppercase"><tr><th class="p-3.5">No. Bukti</th><th class="p-3.5">Jenis</th><th class="p-3.5 text-right">Potongan</th><th class="p-3.5 text-right">Netto</th><th class="p-3.5">Billing & NTPN</th><th class="p-3.5 text-center">Status</th></tr></thead><tbody class="divide-y">${rows}</tbody></table></div>
+        <div class="block md:hidden space-y-3">${cards}</div>`;
+    }
+
+    // ================= MODUL 7: ARSIP DIGITAL TERINDEKS =================
+    function renderArsipList() {
+      const q = (document.getElementById('search-arsip-q').value || '').toLowerCase();
+      const sub = document.getElementById('search-arsip-sub').value;
+      const bln = document.getElementById('search-arsip-bulan').value;
+
+      const filtered = db.spj.filter(s => {
+        if (!s.bukti_url) return false;
+        const matchQ = !q || String(s.no_bukti).toLowerCase().includes(q) || String(s.uraian).toLowerCase().includes(q);
+        const matchSub = !sub || String(s.kode_subkegiatan) === sub;
+        const matchBln = !bln || String(s.bulan).padStart(2, '0') === bln;
+        return matchQ && matchSub && matchBln;
+      });
+
+      const el = document.getElementById('list-arsip');
+      if (filtered.length === 0) { el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border">Tidak ada berkas arsip PDF yang cocok dengan pencarian.</div>`; return; }
+
+      el.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">` + filtered.map(s => `
+        <div class="bg-white rounded-2xl border p-4 flex items-center justify-between gap-3">
+          <div class="space-y-1">
+            <span class="text-[11px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">${s.tahun}/${s.kode_subkegiatan}/${s.no_bukti}</span>
+            <h4 class="text-sm font-bold text-slate-900">${s.uraian}</h4>
+            <p class="text-xs text-slate-500">${s.seksi_pengampu} • ${fmtRp(s.nilai_bruto)}</p>
+          </div>
+          <a href="${s.bukti_url}" target="_blank" class="shrink-0 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl">Buka PDF</a>
+        </div>
+      `).join('') + `</div>`;
+    }
+
+    // ================= MODUL 1: USERS & AUDIT LOG =================
+    document.getElementById('form-user').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      data.action = 'saveUser';
+      setBtnLoading(btn, true, 'Menyimpan...');
+      try {
+        const res = await postApi(data);
+        if (res.status === 'success') { showToast(res.message); resetFormUser(); await loadAllData(false); }
+        else showToast(res.message, 'error');
+      } finally { setBtnLoading(btn, false, 'Simpan Pengguna'); }
+    });
+    function resetFormUser() { document.getElementById('form-user').reset(); document.getElementById('usr-id').value = ''; }
+
+    function renderUsersAndAudit() {
+      document.getElementById('list-users').innerHTML = `<div class="grid grid-cols-1 md:grid-cols-3 gap-3">` + db.users.map(u => `
+        <div class="bg-white rounded-2xl border p-4 text-xs space-y-1">
+          <div class="flex justify-between font-bold"><span>${u.nama}</span><span class="text-emerald-700">${u.role}</span></div>
+          <p class="text-slate-500">${u.jabatan} • ${u.seksi}</p>
+          <p class="font-mono text-[11px] text-slate-400">${u.nip_email} (${u.status_aktif})</p>
+        </div>
+      `).join('') + `</div>`;
+
+      document.getElementById('list-audit').innerHTML = db.audit.map(a => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between gap-2">
+          <div><strong class="text-slate-900">${a.user_nama}</strong> (${a.role}) — <span class="text-emerald-700 font-semibold">${a.aksi}</span> [${a.modul}]: ${a.detail}</div>
+          <span class="text-[10px] text-slate-400 whitespace-nowrap">${String(a.timestamp).slice(0, 16).replace('T', ' ')}</span>
+        </div>
+      `).join('');
+    }
+
+    // ================= MODUL 8: EKSPOR CSV / EXCEL =================
+    function exportCSV(jenis) {
+      let rows = [];
+      let filename = `GANCANG_${jenis}_${new Date().toISOString().slice(0,10)}.csv`;
+
+      if (jenis === 'LRA') {
+        rows.push(['Kode Subkegiatan', 'Nama Subkegiatan', 'Kode Rekening', 'Uraian', 'Seksi', 'Pagu Aktif', 'Realisasi', 'Sisa Pagu']);
+        db.dpa.forEach(d => {
+          const pagu = Number(d.pagu_perubahan) > 0 ? Number(d.pagu_perubahan) : Number(d.pagu_murni);
+          const real = db.spj.filter(s => String(s.id_dpa) === String(d.id) && ['CAIR', 'DISETUJUI'].includes(s.status_verifikasi)).reduce((a, b) => a + Number(b.nilai_bruto || 0), 0);
+          rows.push([d.kode_subkegiatan, d.nama_subkegiatan, d.kode_rekening, d.uraian_belanja, d.seksi_pengampu, pagu, real, pagu - real]);
+        });
+      } else if (jenis === 'PAJAK') {
+        rows.push(['No Bukti', 'Seksi', 'Jenis Pajak', 'Bruto', 'Potongan Pajak', 'Netto', 'Kode Billing', 'Tanggal Setor', 'NTPN', 'Status']);
+        db.pajak.forEach(p => rows.push([p.no_bukti, p.seksi_pengampu, p.jenis_pajak, p.nilai_bruto, p.nilai_pajak, p.nilai_netto, p.kode_billing, p.tanggal_setor, p.ntpn, p.status_setor]));
+      } else if (jenis === 'SPJ') {
+        rows.push(['Tanggal', 'No Bukti', 'Jenis', 'Seksi', 'Kode Rekening', 'Uraian', 'Nilai Bruto', 'Status', 'No SPP', 'No SPM', 'No SP2D']);
+        db.spj.forEach(s => rows.push([String(s.tanggal).slice(0,10), s.no_bukti, s.jenis_pencairan, s.seksi_pengampu, s.kode_rekening, s.uraian, s.nilai_bruto, s.status_verifikasi, s.no_spp, s.no_spm, s.no_sp2d]));
+      }
+
+      const csvContent = "data:text/csv;charset=utf-8," + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(",")).join("\n");
+      const link = document.createElement("a");
+      link.setAttribute("href", encodeURI(csvContent));
+      link.setAttribute("download", filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showToast(`File ${filename} berhasil diunduh`);
+    }
+
+    // Auto-restore session jika refresh halaman
+    const saved = sessionStorage.getItem('gancang_user');
+    if (saved) {
+      currentUser = JSON.parse(saved);
+      initSession();
+    }
   </script>
 </body>
 </html>
